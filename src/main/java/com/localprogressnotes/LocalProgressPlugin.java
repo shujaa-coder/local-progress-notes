@@ -83,8 +83,13 @@ public final class LocalProgressPlugin extends Plugin {
         actions.add(open);
         actions.add(export);
         actions.add(full);
-        panel.add(actions, BorderLayout.NORTH);
-        panel.add(status.panel, BorderLayout.CENTER);
+        JPanel top = new JPanel(new BorderLayout(0, 10));
+        top.add(actions, BorderLayout.NORTH);
+        top.add(progressHelp(), BorderLayout.CENTER);
+        JPanel content = new JPanel(new BorderLayout(0, 10));
+        content.add(top, BorderLayout.NORTH);
+        content.add(status.panel, BorderLayout.CENTER);
+        panel.add(content, BorderLayout.NORTH);
         BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = icon.createGraphics();
         graphics.setColor(java.awt.Color.CYAN);
@@ -93,6 +98,19 @@ public final class LocalProgressPlugin extends Plugin {
         graphics.dispose();
         navigation = NavigationButton.builder().tooltip("Local Progress Notes").icon(icon).panel(panel).build();
         toolbar.addNavigation(navigation);
+    }
+
+    static JLabel progressHelp() {
+        return new JLabel("<html><body style='width: 145px'>"
+            + "<b>How to pull your progress</b><br>"
+            + "Log into a game world first.<br><br>"
+            + "<b>Save dashboard</b><br>"
+            + "Open the saved path below in File Explorer or Finder. Bookmark the page and refresh after saving again.<br><br>"
+            + "<b>Capture full Collection Log</b><br>"
+            + "Open Quests → Character Summary → Collection Log. If you are in Search, click Back. Leave your log open, then click the button.<br><br>"
+            + "<b>Export progress</b><br>"
+            + "Saves JSON only, for importing or comparing."
+            + "</body></html>");
     }
 
     @Override protected void shutDown() {

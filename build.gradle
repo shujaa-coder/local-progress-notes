@@ -1,6 +1,6 @@
 plugins { id 'java' }
 group = 'com.localprogressnotes'
-version = '0.6.2'
+version = '0.6.3'
 repositories {
     maven {
         url = 'https://repo.runelite.net'

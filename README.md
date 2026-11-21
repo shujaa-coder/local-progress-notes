@@ -1,27 +1,33 @@
-# Local Progress Notes 0.6.2
+# Local Progress Notes 0.6.3
 
 An offline RuneLite dashboard for quests, diaries, skills, bosses, combat
 achievements, collection logs and goal planning. This is an independent
 tracker, not an official ProgressScape client or an account sync service.
 
-## Install after Plugin Hub approval
+## Install and pull your progress
 
-In normal RuneLite, open **Plugin Hub**, search for **Local Progress Notes**,
-and select **Install**. Once enabled, open the cyan **P** sidebar icon and click
-**Save dashboard** while logged in. No separate launcher, account, or
-Java setup is needed for players installing from the Hub. This candidate is
-not listed until RuneLite accepts and publishes it.
+1. In normal RuneLite, open **Plugin Hub**, search for **Local Progress Notes**,
+   and select **Install**.
+2. Log into a game world on the character you want to track. Click the cyan
+   **P** sidebar icon, then **Save dashboard**.
+3. When RuneLite shows the saved path, copy it into the File Explorer address
+   bar (Windows) or use Finder’s **Go → Go to Folder** to open the containing
+   folder (Mac). Open the HTML file in your browser. Click **Unfinished quests**
+   to see what remains.
+4. Bookmark the saved page. **Save dashboard** overwrites the same HTML for
+   that character and game mode. After saving again, refresh the bookmarked
+   page. It is a snapshot, not a live feed.
 
-An export writes a character-named JSON snapshot and, on request, a standalone
-HTML dashboard to `~/.runelite/plugin-data/local-progress-notes`. RuneLite shows the full saved file path. Copy it into your file manager to
-open the dashboard in your browser. The plugin does not launch applications. Share only files you intend
-others to see: exports contain your in-game name and character progress.
+**Export progress** saves a JSON snapshot only, useful for importing or
+comparing. Files stay in `~/.runelite/plugin-data/local-progress-notes`. Share
+only files you intend others to see: exports contain your in-game name and
+character progress. No separate account, upload, or WikiSync is required.
 
 ## One-click Collection Log capture
 
 1. In RuneLite, open the **Quests** tab, then **Character Summary → Collection Log**.
    Leave your own Collection Log window open. If it's already in Search, click Back first.
-2. Click **cyan P → Capture full log & open**. Do not click the in-game WikiSync
+2. Click **cyan P → Capture full Collection Log**. Do not click the in-game WikiSync
    button. This plugin reads the client-side Collection Log Search results and
    saves the dashboard with **Collection Log** selected. Open the saved HTML
    using the path displayed in the sidebar. You may see the Search view
