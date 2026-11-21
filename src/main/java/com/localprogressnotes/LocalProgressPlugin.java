@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.Gson;
 import java.awt.BorderLayout;
 import java.awt.Font;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
@@ -57,7 +59,11 @@ public final class LocalProgressPlugin extends Plugin {
     private final Map<String, Map<String, Integer>> observed = new TreeMap<>();
     private final Map<String, Map<String, JsonObject>> seenCollection = new TreeMap<>();
     private final Map<String, CollectionCapture> allCollection = new TreeMap<>();
+    private final Map<String, Map<String, DiaryJournal.Page>> capturedDiaries = new TreeMap<>();
     private NavigationButton navigation;
+    private JLabel diaryStatus;
+    private final DiaryJournal.ReadWindow diaryWindow = new DiaryJournal.ReadWindow();
+    private String lastDiaryStatus = "";
     private CollectionCapture pendingCollection;
     private String pendingKey;
     private Runnable onCollectionFinished;
@@ -67,28 +73,56 @@ public final class LocalProgressPlugin extends Plugin {
         PluginPanel panel = new PluginPanel() { };
         panel.setLayout(new BorderLayout(0, 8));
         JButton export = new JButton("Export progress");
-        JButton open = new JButton("Save dashboard");
+        JButton save = new JButton("Save dashboard");
+        JButton copy = new JButton("Copy dashboard address");
+        copy.setToolTipText("Copy that dashboard's local path to paste into your browser.");
         JButton full = new JButton("Capture full Collection Log");
         full.setToolTipText("Open your own in-game Collection Log first. No upload.");
         ExportStatus status = new ExportStatus();
-        JButton[] buttons = {export, open, full};
+        JButton diary = new JButton("Capture open diary");
+        diary.setToolTipText("Open a region’s in-game Achievement Diary first. Saves locally.");
+        JButton[] buttons = {export, save, full, diary};
+        JLabel dashboardStatus = new JLabel("Last saved dashboard");
+        JTextField dashboardAddress = new JTextField("", 1);
+        dashboardAddress.setEditable(false);
+        dashboardAddress.putClientProperty("JTextField.placeholderText", "Save a dashboard first");
+        dashboardAddress.getAccessibleContext().setAccessibleName("Last saved dashboard address");
+        copy.addActionListener(event -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, true));
+        // Populate from disk so users can copy an existing dashboard after a restart.
+        showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
+        status.dashboardUpdated = () -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
+        diary.addActionListener(event -> {
+            setButtons(buttons, false);
+            status.setText("Reading diary journal...");
+            clientThread.invokeLater(() -> captureOpenDiary(buttons, status));
+        });
         export.addActionListener(event -> begin(buttons, status, false));
-        open.addActionListener(event -> begin(buttons, status, true));
+        save.addActionListener(event -> begin(buttons, status, true));
         full.addActionListener(event -> {
             setButtons(buttons, false);
             status.setText("Reading Collection Log...");
             clientThread.invokeLater(() -> beginFullLog(buttons, status));
         });
         JPanel actions = new JPanel(new GridLayout(0, 1, 0, 6));
-        actions.add(open);
+        actions.add(dashboardStatus);
+        actions.add(dashboardAddress);
+        actions.add(copy);
+        copy.getAccessibleContext().setAccessibleDescription("Copies the latest dashboard path. Paste it into your browser address bar.");
+        actions.add(save);
         actions.add(export);
         actions.add(full);
+        actions.add(diary);
         JPanel top = new JPanel(new BorderLayout(0, 10));
         top.add(actions, BorderLayout.NORTH);
         top.add(progressHelp(), BorderLayout.CENTER);
+        diaryStatus = new JLabel("Diaries: open a region in game");
+        diaryStatus.setToolTipText("Open a diary and wait for the capture count. Export once after visiting the regions.");
+        JPanel resultPanel = new JPanel(new BorderLayout(0, 7));
+        resultPanel.add(diaryStatus, BorderLayout.NORTH);
+        resultPanel.add(status.panel, BorderLayout.CENTER);
         JPanel content = new JPanel(new BorderLayout(0, 10));
         content.add(top, BorderLayout.NORTH);
-        content.add(status.panel, BorderLayout.CENTER);
+        content.add(resultPanel, BorderLayout.CENTER);
         panel.add(content, BorderLayout.NORTH);
         BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = icon.createGraphics();
@@ -100,14 +134,58 @@ public final class LocalProgressPlugin extends Plugin {
         toolbar.addNavigation(navigation);
     }
 
+    private void showDashboardAddress(JButton copy, JLabel feedback, JTextField address, boolean copyPath) {
+        if (copyPath) {
+            copy.setEnabled(false);
+            feedback.setText("Finding dashboard…");
+        }
+        Thread reader = new Thread(() -> {
+            Filepath dashboard = null;
+            boolean failed = false;
+            try {
+                dashboard = DashboardActions.latest(getPluginDirectory());
+            } catch (java.io.IOException | RuntimeException e) {
+                failed = true;
+            }
+            final Filepath found = dashboard;
+            final boolean readFailed = failed;
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    String path = found == null ? "" : found.toString();
+                    address.setText(path);
+                    address.setToolTipText(path.isEmpty() ? null : path);
+                    address.setCaretPosition(0);
+                    if (readFailed) {
+                        feedback.setText("Couldn’t find dashboard.");
+                    } else if (found == null) {
+                        feedback.setText("Save a dashboard first.");
+                    } else if (copyPath) {
+                        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(path), null);
+                        feedback.setText("Address copied.");
+                    } else {
+                        feedback.setText("Last saved dashboard");
+                    }
+                } catch (RuntimeException e) {
+                    feedback.setText(copyPath ? "Clipboard unavailable. Try again." : "Couldn’t show dashboard address.");
+                } finally {
+                    if (copyPath) copy.setEnabled(true);
+                }
+            });
+        }, "local-progress-dashboard");
+        reader.setDaemon(true);
+        reader.start();
+    }
+
     static JLabel progressHelp() {
         return new JLabel("<html><body style='width: 145px'>"
             + "<b>How to pull your progress</b><br>"
             + "Log into a game world first.<br><br>"
             + "<b>Save dashboard</b><br>"
-            + "Open the saved path below in File Explorer or Finder. Bookmark the page and refresh after saving again.<br><br>"
+            + "Saves a fresh snapshot. Click Copy dashboard address and paste it into your browser. The address works after restarting RuneLite.<br><br>"
             + "<b>Capture full Collection Log</b><br>"
             + "Open Quests → Character Summary → Collection Log. If you are in Search, click Back. Leave your log open, then click the button.<br><br>"
+            + "<b>Capture open diary</b><br>"
+            + "Open any in-game diary and wait for the count to update. Visit the next region, then export once. Use this button to retry and save immediately.<br><br>"
             + "<b>Export progress</b><br>"
             + "Saves JSON only, for importing or comparing."
             + "</body></html>");
@@ -115,7 +193,7 @@ public final class LocalProgressPlugin extends Plugin {
 
     @Override protected void shutDown() {
         if (navigation != null) toolbar.removeNavigation(navigation);
-        clientThread.invokeLater(this::resetPendingCollection);
+        clientThread.invokeLater(() -> { resetPendingCollection(); resetDiarySession(); });
     }
 
     private String currentCharacter() {
@@ -173,9 +251,13 @@ public final class LocalProgressPlugin extends Plugin {
 
     @Subscribe public void onGameStateChanged(GameStateChanged event) {
         if (event.getGameState() != GameState.LOGGED_IN && pendingCollection != null) abortCollection();
+        if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
+            resetDiarySession();
+        }
     }
 
     @Subscribe public void onGameTick(GameTick event) {
+        observeOpenDiary();
         if (pendingCollection == null) return;
         if (!pendingKey.equals(ownLogKey())) {
             abortCollection();
@@ -260,7 +342,87 @@ public final class LocalProgressPlugin extends Plugin {
         clientThread.invokeLater(() -> capture(buttons, status, showDashboard, false));
     }
 
+    private void resetDiarySession() {
+        capturedDiaries.clear();
+        diaryWindow.reset();
+        updateDiaryStatus("Diaries: open a region in game", "No diary pages read this login.");
+    }
+
+    private void updateDiaryStatus(String line, String detail) {
+        String state = line + "\n" + detail;
+        if (state.equals(lastDiaryStatus)) return;
+        lastDiaryStatus = state;
+        JLabel label = diaryStatus;
+        if (label != null) SwingUtilities.invokeLater(() -> {
+            label.setText(line);
+            label.setToolTipText(detail);
+        });
+    }
+
+    private void rememberDiary(String key, DiaryJournal.Page page) {
+        Map<String, DiaryJournal.Page> saved = capturedDiaries.computeIfAbsent(key, ignored -> new TreeMap<>());
+        saved.merge(page.area.name, page, DiaryJournal::merge);
+    }
+
+    private void recordDiaryRead(String key, DiaryJournal.Result result) {
+        if (result.page == null) {
+            updateDiaryStatus("Diary not verified · see details", result.diagnostic);
+            return;
+        }
+        rememberDiary(key, result.page);
+        int regions = capturedDiaries.get(key).size();
+        String line = "Diaries read: " + regions + "/12";
+        updateDiaryStatus(line, result.page.area.name + ": " + result.page.tiers.size()
+            + "/4 tiers verified on this read. " + result.diagnostic);
+    }
+
+    private void observeOpenDiary() {
+        try {
+            DiaryJournal.Frame frame = DiaryJournal.frame(client);
+            if (frame == null) { diaryWindow.reset(); return; }
+            String name = currentCharacter();
+            if (!diaryAvailable(name)) { diaryWindow.reset(); return; }
+            String key = characterSessionKey(name);
+            if (!diaryWindow.shouldRead(frame,key)) return;
+            DiaryJournal.Result result = DiaryJournal.analyze(frame, client::getVarbitValue);
+            diaryWindow.analyzed(result);
+            recordDiaryRead(key, result);
+        } catch (RuntimeException ignored) {
+            updateDiaryStatus("Diary read unavailable", "Try Capture open diary after the journal finishes opening.");
+        }
+    }
+
+    private void captureOpenDiary(JButton[] buttons, ExportStatus status) {
+        String name = currentCharacter();
+        if (!diaryAvailable(name)) {
+            finish(buttons, status, "Log into a standard world first.", DATA_FOLDER);
+            return;
+        }
+        DiaryJournal.Result result;
+        try {
+            result = DiaryJournal.analyze(DiaryJournal.frame(client), client::getVarbitValue);
+        } catch (RuntimeException e) {
+            result = new DiaryJournal.Result(null, "Couldn’t read the journal. Reopen it and try again.");
+        }
+        String key = characterSessionKey(name);
+        recordDiaryRead(key, result);
+        if (result.page == null) {
+            finish(buttons, status, "No verified diary tiers.", result.diagnostic);
+            return;
+        }
+        capture(buttons, status, true, false, result.page.area.name);
+    }
+
+    private boolean diaryAvailable(String name) {
+        return name != null && !name.isBlank() && client.getAccountHash() != -1L
+            && RuneScapeProfileType.getCurrent(client) == RuneScapeProfileType.STANDARD;
+    }
+
     private void capture(JButton[] buttons, ExportStatus status, boolean showDashboard, boolean openCollection) {
+        capture(buttons, status, showDashboard, openCollection, null);
+    }
+
+    private void capture(JButton[] buttons, ExportStatus status, boolean showDashboard, boolean openCollection, String diaryArea) {
         String name = currentCharacter();
         if (name == null || name.isEmpty()) {
             finish(buttons, status, "Log into a game world first.", DATA_FOLDER);
@@ -289,6 +451,15 @@ public final class LocalProgressPlugin extends Plugin {
             for (Quest quest : Quest.values()) quests.addProperty(quest.getName(), quest.getState(client).name());
             result.add("quests", quests);
             result.add("diary_tiers_complete", GameProgress.buildDiaries(client));
+            if (diaryAvailable(name)) {
+                JsonObject regions = new JsonObject();
+                capturedDiaries.getOrDefault(characterSessionKey(name), Map.of()).forEach((area, page) -> {
+                    JsonObject found = page.current(client::getVarbitValue);
+                    if (found.size() != 0) regions.add(area, found);
+                });
+                if (regions.size() != 0) result.add("diary_journal_tasks", regions);
+                if (diaryArea != null && regions.has(diaryArea)) result.addProperty("diary_default_view", diaryArea);
+            }
             GameProgress.appendCombatAchievements(client, result);
 
             JsonObject counts = new JsonObject();
@@ -333,7 +504,8 @@ public final class LocalProgressPlugin extends Plugin {
                 }
                 try {
                     Filepath dashboard = writerExport.writeDashboard(directory, name, result);
-                    finish(buttons, status, "Saved. Open the path below.", dashboard.toString());
+                    finish(buttons, status, "Dashboard saved.", dashboard.toString());
+                    SwingUtilities.invokeLater(status.dashboardUpdated);
                 } catch (java.io.IOException | RuntimeException e) {
                     finish(buttons, status, "JSON saved; dashboard not saved.", file.toString());
                 }
@@ -349,6 +521,7 @@ public final class LocalProgressPlugin extends Plugin {
         final JPanel panel = new JPanel(new GridLayout(0, 1, 0, 4));
         final JLabel label = new JLabel("Local only. Nothing uploaded.");
         final JTextField detail = new JTextField(DATA_FOLDER, 1);
+        Runnable dashboardUpdated;
 
         ExportStatus() {
             detail.setEditable(false);

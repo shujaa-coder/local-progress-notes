@@ -1,5 +1,9 @@
-# Local Progress Notes 0.6.3
+# Local Progress Notes 0.8.5
 
+v0.8.5 adds an always-visible local dashboard address and one-click copying.
+
+v0.8.4 shows completed tasks by default, with green checkmarks, separate requirement lines and a per-tier hide button.
+v0.8.3 separates diary task completion from completed skill and quest requirements. The diary reader is shared across all regions. The Desert replay covers all four tiers.
 An offline RuneLite dashboard for quests, diaries, skills, bosses, combat
 achievements, collection logs and goal planning. This is an independent
 tracker, not an official ProgressScape client or an account sync service.
@@ -10,10 +14,9 @@ tracker, not an official ProgressScape client or an account sync service.
    and select **Install**.
 2. Log into a game world on the character you want to track. Click the cyan
    **P** sidebar icon, then **Save dashboard**.
-3. When RuneLite shows the saved path, copy it into the File Explorer address
-   bar (Windows) or use Finder’s **Go → Go to Folder** to open the containing
-   folder (Mac). Open the HTML file in your browser. Click **Unfinished quests**
-   to see what remains.
+3. Click **Copy dashboard address** at the top of the sidebar, then paste it
+   into your browser's address bar. The latest saved address is available
+   even after restarting RuneLite. Click **Unfinished quests** to see what remains.
 4. Bookmark the saved page. **Save dashboard** overwrites the same HTML for
    that character and game mode. After saving again, refresh the bookmarked
    page. It is a snapshot, not a live feed.
@@ -30,7 +33,7 @@ character progress. No separate account, upload, or WikiSync is required.
 2. Click **cyan P → Capture full Collection Log**. Do not click the in-game WikiSync
    button. This plugin reads the client-side Collection Log Search results and
    saves the dashboard with **Collection Log** selected. Open the saved HTML
-   using the path displayed in the sidebar. You may see the Search view
+   using **Copy dashboard address**. You may see the Search view
    in RuneLite; use Back to get back to the normal log.
 3. Compare **Full-log capture** with your in-game obtained count. If the counts
    differ, the dashboard flags the discrepancy instead of assuming which entries
@@ -39,6 +42,58 @@ character progress. No separate account, upload, or WikiSync is required.
 
 No WikiSync account, browser permission, or upload is needed for this capture.
 The regular export buttons still work even if the Collection Log isn't open.
+
+## Capture individual diary tasks
+
+1. In a standard world, open **Achievement Diaries** in game, then open a
+   region such as **Ardougne**. Wait for the cyan **P** panel’s diary indicator.
+2. Visit the other regions you want to capture. The plugin reads each open
+   journal without a separate click or export. It never opens or closes the
+   game’s interfaces for you, and holds captures for this login.
+3. Click **Save dashboard** or **Export progress** once at the end.
+   Import the latest JSON on the website for your combined diary progress.
+   **Capture open diary** is still available to retry a region and show exact
+   verification counts if the region could not be read.
+
+A tier is captured only when the full task list and game completion count agree.
+If the count changes after capture, reopen and capture that region again.
+Captured pages are held for the current login and never uploaded. A captured
+tier shows native journal wording instead of guessing which Wiki row matches.
+
+Reference for the open-journal widget format:
+[Character Export](https://github.com/DZWNK/Character-Export).
+See LICENSE-Character-Export for attribution to the journal-reading precedent.
+The native journal path additionally handles the line-scoped strike styles and
+pre-wrapped task layout documented by [ClockworkRS journal capture notes](https://clockworkrs.com/docs/content/interfaces/achievement-diaries/status).
+Tests reconstruct the observed count mismatches; live capture still needs a check.
+Bundled diary checklist facts are sourced from the
+[OSRS Wiki Achievement Diary](https://oldschool.runescape.wiki/w/Achievement_Diary);
+each tier links to its guide.
+
+## Goal Builder and Bosses
+
+- In the dashboard, click **Goal Builder**, then choose **Quest Cape**,
+  **Infernal Cape**, or **Dizana’s Quiver**. See the real gates, any skills or
+  quests in the way, and optional prep separately. Click **Copy Discord
+  checklist** to share text, not your export file.
+- The Inferno needs a one-time Fire Cape sacrifice. A captured Fire Cape only
+  confirms a past reward, not that the cape is still in your bank or has been
+  sacrificed. Mark the entrance step only if you verify it in game. Manual
+  checks are character-specific; use **Path & Log backup** to transfer them.
+- Open **Bosses** and expand a portrait card. **Collected** means the log
+  records it or you marked it, **Confirmed missing** is an explicit missing
+  status, and **Not checked** means the snapshot did not establish either.
+  Variant encounters may share a Collection Log page. Listed rates are not a
+  guarantee and may differ by version, difficulty, or reward roll.
+- Portraits are bundled and displayed offline. No automatic requests are made to
+  the Wiki or ProgressScape. Portrait source URLs are included in the template’s
+  `boss-portraits` data; some entries reuse the same encounter art, and entries
+  without art show initials. Game illustrations are not licensed under this
+  project's source-code license.
+
+Created using intellectual property belonging to Jagex Limited under the terms
+of Jagex's Fan Content Policy. See the [Jagex policy](https://legal.jagex.com/docs/policies/fan-content-policy).
+Portrait images are sourced from the [OSRS Wiki](https://oldschool.runescape.wiki/).
 
 ## What the snapshot includes
 

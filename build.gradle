@@ -1,6 +1,6 @@
 plugins { id 'java' }
 group = 'com.localprogressnotes'
-version = '0.6.3'
+version = '0.8.5'
 repositories {
     maven {
         url = 'https://repo.runelite.net'
@@ -34,3 +34,9 @@ tasks.register('collectionCaptureTest', JavaExec) {
     mainClass = 'com.localprogressnotes.CollectionCaptureTest'
 }
 tasks.named('check') { dependsOn 'collectionCaptureTest' }
+tasks.register('diaryJournalTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.localprogressnotes.DiaryJournalTest'
+    systemProperty 'diaryReplayOutput', layout.buildDirectory.file('test-fixtures/desert-export.json').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'diaryJournalTest' }

@@ -3,6 +3,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.Gson;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import net.runelite.client.util.Filepath;
 
 public final class ExportTest {
@@ -21,6 +22,7 @@ public final class ExportTest {
         Filepath dir = Filepath.Unchecked.getRooted(path);
         LocalExport writer = new LocalExport(new Gson());
         try {
+            require(DashboardActions.latest(dir) == null, "Empty folder has no dashboard");
             JsonObject input = new JsonObject();
             input.addProperty("quest_points", 297);
             Filepath first = writer.write(dir, "Demo Main", input);
@@ -44,18 +46,27 @@ public final class ExportTest {
             require(html.contains("dashboard") && !html.contains("</script><img src=x>"), "Unsafe dashboard interpolation");
             require(html.contains("quest_points") && html.contains("300"), "Dashboard embedding missing");
             require(!dash.equals(first) && dash.getParent().equals(dir), "Incorrect dashboard path");
+            require(dash.equals(DashboardActions.latest(dir)), "Existing saved dashboard not discoverable");
             input.addProperty("profile_mode", "BETA");
             Filepath beta = writer.write(dir, "Demo Main", input);
             require(!first.equals(beta) && beta.toString().endsWith("--beta.json"), "Modes not separated");
             try (var files = Files.list(path)) {
                 require(files.count() == 4, "Extra temporary files");
             }
+            Filepath modeDash = writer.writeDashboard(dir, "Demo Alt", input);
+            Files.setLastModifiedTime(path.resolve(dash.getFileName()), FileTime.fromMillis(1000));
+            Files.setLastModifiedTime(path.resolve(modeDash.getFileName()), FileTime.fromMillis(2000));
+            Files.writeString(path.resolve("dashboard-invalid🚫.html"), "Not a dashboard");
+            Files.createDirectory(path.resolve("dashboard-test.html"));
+            require(modeDash.equals(DashboardActions.latest(dir)), "Open and Copy must select the most recent valid HTML");
+            modeDash.delete();
+            require(dash.equals(DashboardActions.latest(dir)), "Deleted latest file falls back to existing dashboard");
         } finally {
             try (var files = Files.list(path)) {
                 for (Path file : (Iterable<Path>) files::iterator) Files.delete(file);
             }
             Files.delete(path);
         }
-        System.out.println("PASS: JSON, separate characters, safe filenames, replacement, cleanup");
+        System.out.println("PASS: JSON, separate characters, safe filenames, replacement, cleanup, and dashboard discovery after restart");
     }
 }

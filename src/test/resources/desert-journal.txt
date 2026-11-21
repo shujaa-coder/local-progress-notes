@@ -1,0 +1,60 @@
+<col=800000>Achievement Diary - Desert
+<col=ffff00>Desert Tasks
+<col=ffff00>Easy
+<col=000000>
+<str>Catch a Golden Warbler.<col=ffffff>(<col=000080><str>5 Hunter</str><col=ffffff>)
+<col=000000>Mine 5 clay in the north-eastern desert.<col=ffffff>(<col=000080><str>5 Mining</str><col=ffffff>)
+<col=000000>Enter the Kalphite Hive.
+<str>Enter the Desert with a set of Desert robes equipped.
+<str>Kill a Vulture.
+<col=000000>Have the Nardah Herbalist clean a Herb for you.
+<col=000000>Collect 5 Potato Cactus from the Kalphite Hive.
+<col=000000>Sell some artefacts to Simon Templeton.
+<col=000000>Open the Sarcophagus in the first room of Pyramid
+<col=000000>Plunder.<col=ffffff>(<col=000080><str>21 Thieving</str>, <col=000080><str>Started Icthlarin's Little Helper</str><col=ffffff>)
+<col=000000>Cut a desert cactus open to fill a waterskin.
+<str>Travel from the Shantay Pass to Pollnivneach by Magic
+<str>Carpet.
+<col=ffff00>Medium
+<col=000000>
+<str>Climb to the summit of the Agility Pyramid.<col=ffffff>(<col=000080><str>30 Agility</str><col=ffffff>)
+<col=000000>Slay a desert lizard.<col=ffffff>(<col=000080><str>22 Slayer</str><col=ffffff>)
+<col=000000>Catch an Orange Salamander.<col=ffffff>(<col=000080><str>47 Hunter</str><col=ffffff>)
+<str>Steal a feather from the Desert Phoenix.<col=ffffff>(<col=000080><str>25 Thieving</str><col=ffffff>)
+<str>Travel to Uzer via Magic Carpet.<col=ffffff>(<col=000080><str>The Golem</str><col=ffffff>)
+<col=000000>Travel to the Desert via Eagle.<col=ffffff>(<col=000080><str>Eagles' Peak</str><col=ffffff>)
+<col=000000>Pray at the Elidinis statuette in Nardah.<col=ffffff>(<col=000080><str>Spirits of the Elid</str><col=ffffff>)
+<col=000000>Create a combat potion in the desert.<col=ffffff>(<col=000080><str>36 Herblore</str><col=ffffff>)
+<col=000000>Teleport to Enakhra's Temple with the Camulet.<col=ffffff>(<col=000080><str>Enakhra's Lament</str><col=ffffff>)
+<str>Visit the Genie.<col=ffffff>(<col=000080><str>Spirits of the Elid</str><col=ffffff>)
+<col=000000>Teleport to Pollnivneach with a redirected teleport to
+<col=000000>house tablet.<col=ffffff>(<col=000080><str>20 Construction</str><col=ffffff>)
+<col=000000>Chop some Teak logs near Uzer.<col=ffffff>(<col=000080><str>35 Woodcutting</str><col=ffffff>)
+<col=ffff00>Hard
+<col=000000>
+<col=000000>Knock out and pickpocket a Menaphite Thug.<col=ffffff>(<col=000080><str>65 Thieving</str>, <col=000080><str>The Feud</str><col=ffffff>)
+<str>Mine some Granite.<col=ffffff>(<col=000080><str>45 Mining</str><col=ffffff>)
+<col=000000>Refill your waterskins in the Desert using Lunar magic.
+<col=ffffff>(<col=000080><str>68 Magic</str>, <col=000080><str>Dream Mentor</str><col=ffffff>)
+<str>Kill the Kalphite Queen.
+<str>Complete a lap of the Pollnivneach agility course.<col=ffffff>(<col=000080><str>70 Agility</str><col=ffffff>)
+<col=000000>Slay a Dust Devil in the desert cave with a Slayer helmet
+<col=000000>equipped.
+<col=ffffff>(<col=000080><str>65 Slayer</str>, <col=000080><str>10 Defence</str>, <col=000080><str>55 Crafting</str>, <col=000080><str>Started Desert Treasure I</str><col=ffffff>)
+<str>Activate Ancient Magicks at the altar in the Jaldraocht
+<str>Pyramid.<col=ffffff>(<col=000080><str>Desert Treasure I</str><col=ffffff>)
+<col=000000>Defeat a Locust Rider with Keris.<col=ffffff>(<col=000080><str>50 Attack</str>, <col=000080><str>Contact!</str><col=ffffff>)
+<col=000000>Burn some yew logs on the Nardah Mayor's balcony.<col=ffffff>(<col=000080><str>60 Firemaking</str><col=ffffff>)
+<col=000000>Create a Mithril Platebody in Nardah.<col=ffffff>(<col=000080><str>68 Smithing</str><col=ffffff>)
+<col=ffff00>Elite
+<str>
+<col=000000>Bake a wild pie at the Nardah Clay Oven.<col=ffffff>(<col=000080><str>85 Cooking</str><col=ffffff>)
+<col=000000>Cast Ice Barrage against a foe in the Desert.
+<col=ffffff>(<col=000080><str>94 Magic</str>, <col=000080><str>Desert Treasure I</str><col=ffffff>)
+<col=000000>Fletch some Dragon darts at the Bedabin Camp.
+<col=ffffff>(<col=800000>95 Fletching<col=000080>, <col=000080><str>The Tourist Trap</str><col=ffffff>)
+<col=000000>Speak to the KQ head in your POH.<col=ffffff>(<col=000080><str>78 Construction</str>, <col=000080><str>Priest in Peril</str><col=ffffff>)
+<col=000000>Steal from the Grand Gold Chest in the final room of
+<col=000000>Pyramid Plunder.<col=ffffff>(<col=800000>91 Thieving<col=000080>, <col=000080><str>Started Icthlarin's Little Helper</str><col=ffffff>)
+<col=000000>Restore at least 85 Prayer points when praying at the
+<col=000000>Altar in Sophanem.<col=ffffff>(<col=800000>85 Prayer<col=000080>, <col=000080><str>Started Icthlarin's Little Helper</str><col=ffffff>)
