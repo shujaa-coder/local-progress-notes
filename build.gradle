@@ -1,0 +1,36 @@
+plugins { id 'java' }
+group = 'com.localprogressnotes'
+version = '0.6.2'
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content { includeGroupByRegex('net\\.runelite.*') }
+    }
+    mavenCentral()
+}
+def rl = providers.gradleProperty('runeliteVersion').getOrElse('latest.release')
+dependencies {
+    compileOnly "net.runelite:client:$rl"
+    testImplementation "net.runelite:client:$rl"
+    testRuntimeOnly "net.runelite:jshell:$rl"
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 11
+}
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.localprogressnotes.DevLauncher'
+    jvmArgs '-ea'
+    args '--developer-mode'
+}
+tasks.register('exportTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.localprogressnotes.ExportTest'
+}
+tasks.named('check') { dependsOn 'exportTest' }
+tasks.register('collectionCaptureTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.localprogressnotes.CollectionCaptureTest'
+}
+tasks.named('check') { dependsOn 'collectionCaptureTest' }
