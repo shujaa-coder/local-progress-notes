@@ -1,6 +1,6 @@
 plugins { id 'java' }
 group = 'com.localprogressnotes'
-version = '0.8.5'
+version = '0.8.9'
 repositories {
     maven {
         url = 'https://repo.runelite.net'
@@ -40,3 +40,10 @@ tasks.register('diaryJournalTest', JavaExec) {
     systemProperty 'diaryReplayOutput', layout.buildDirectory.file('test-fixtures/desert-export.json').get().asFile.absolutePath
 }
 tasks.named('check') { dependsOn 'diaryJournalTest' }
+
+tasks.register('bankDashboardTest', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.localprogressnotes.BankDashboardTest'
+    systemProperty 'bankDashboardFixture', layout.buildDirectory.file('test-fixtures/bank-dashboard.html').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'bankDashboardTest' }

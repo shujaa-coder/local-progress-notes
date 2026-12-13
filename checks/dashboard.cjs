@@ -236,3 +236,17 @@ if(process.argv[2]){
  assert.match(flatten(tiers[2]),/Requires: 65 Thieving, The Feud/);
  console.log("PASS: the HTML imports the representative Desert replay, displays all four counts, and shows checked tasks and separate requirements by default.");
 }
+
+if (fs.existsSync('build/test-fixtures/bank-dashboard.html')) {
+  const fixture=fs.readFileSync('build/test-fixtures/bank-dashboard.html','utf8');
+  c.bankFixture=JSON.parse(fixture.match(/<script type="application\/json" id="embedded-data">([\s\S]*?)<\/script>/)[1]);
+  run('profiles.clear(); store(parse(bankFixture)); paint()');
+  tab('Bank');
+  assert.match(flatten(el.rows),/Extra item/);
+  assert.match(flatten(el.rows),/123,456/);
+  q('995');assert.match(flatten(el.rows),/Coins/);assert.doesNotMatch(flatten(el.rows),/Extra item/);
+  q('nothing matches');assert.match(flatten(el.rows),/No bank items match/);
+  run('store(parse({...bankFixture,character:"Example Alt"})); paint()');
+  assert.match(flatten(el.rows),/No bank scan saved/);
+  console.log('PASS: Bank tab from a generated HTML, item search and quantities, and character isolation.');
+}

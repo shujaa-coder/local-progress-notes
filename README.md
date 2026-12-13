@@ -1,4 +1,6 @@
-# Local Progress Notes 0.8.5
+# Local Progress Notes 0.8.9
+
+**Bank tab:** In a standard world, open your in-game bank and click **Save dashboard** in the cyan P sidebar. Reopen or refresh the local dashboard and choose **Bank** to search item names and see quantities. The dashboard keeps your last manually captured bank for that character and shows the capture time. Bank data stays on disk and is not included in **Export progress** JSON. The dashboard HTML itself contains the bank snapshot after capture, so share that file only if intended.
 
 v0.8.5 adds an always-visible local dashboard address and one-click copying.
 

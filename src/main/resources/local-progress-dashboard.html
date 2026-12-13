@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5a60Z6wHHFINS8HwKiZ5Ks9CeH5TUDsQ23dsFrSo0y0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wuh5QCGIURc8BtrjY96nI7BfikCtlfwBCEt/iy+avnw='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Local Progress Notes • Dashboard</title>
 <style>
 :root{color-scheme:dark;--bg:#111612;--panel:#1b231e;--line:#36443a;--muted:#aebbb1;--gold:#f4cc82;--mint:#9de1b9;--ink:#f3f6f1;--blue:#b1cffa}
@@ -64,7 +64,7 @@ div.checklistLabel{cursor:default}
 <script>
 "use strict";
 const $=id=>document.getElementById(id), profiles=new Map(), fmt=new Intl.NumberFormat(), tiers=["easy","medium","hard","elite"];
-const sections=["Overview","Progression","Quests","Diaries","My Stats","Combat achievements","Bosses","Collection Log","My Path","Compare","Goal Builder"];
+const sections=["Overview","Progression","Quests","Diaries","My Stats","Combat achievements","Bosses","Collection Log","Bank","My Path","Compare","Goal Builder"];
 const paths=new Map(), kcImports=new Map(); let compareTo="";
 const rosterNames=["Abyssal Sire", "Alchemical Hydra", "Amoxliatl", "Araxxor", "Artio", "Awakened Desert Treasure II Bosses", "Duke Sucellus (Awakened)", "The Leviathan (Awakened)", "The Whisperer (Awakened)", "Vardorvis (Awakened)", "Theatre of Blood: Entry Mode", "Tombs of Amascut: Entry Mode", "Barbarian Assault", "Barrows Chests", "Brutus", "Bryophyta", "Callisto", "Callisto and Artio", "Calvar'ion", "Cerberus", "Chambers of Xeric", "Chambers of Xeric: Challenge Mode", "Chaos Elemental", "Chaos Fanatic", "Commander Zilyana", "Corporeal Beast", "Crazy Archaeologist", "Dagannoth Kings", "Dagannoth Prime", "Dagannoth Rex", "Dagannoth Supreme", "Demonic Brutus", "Demonic gorillas", "Deranged Archaeologist", "Doom of Mokhaiotl", "Duke Sucellus", "General Graardor", "Giant Mole", "God Wars Dungeon bosses (Teams)", "Grandmaster Combat Achievements", "Grotesque Guardians", "Hespori", "K'ril Tsutsaroth", "Kalphite Queen", "King Black Dragon", "Kraken", "Kree'Arra", "Lunar Chests", "Mad Angel", "Maggot King", "Mimic", "Nex", "Nightmare", "Obor", "Phantom Muspah", "Phosani's Nightmare", "Sarachnis", "Scorpia", "Scurrius", "Shellbane Gryphon", "Skotizo", "Sol Heredit", "Spindel", "Tempoross", "The Corrupted Gauntlet", "The Fractured Archive", "The Gauntlet", "The Hueycoatl", "The Leviathan", "The Nightmare and Phosani's Nightmare", "The Royal Titans", "The Whisperer", "Theatre of Blood", "Theatre of Blood: Hard Mode", "Thermonuclear Smoke Devil", "Tombs of Amascut", "Tombs of Amascut (500+ Raid level)", "Tombs of Amascut: Expert Mode", "Tormented Demon", "TzKal-Zuk", "TzTok-Jad", "Vardorvis", "Venenatis", "Venenatis and Spindel", "Vet'ion", "Vet'ion and Calvar'ion", "Vorkath", "Wintertodt", "Yama", "Yama's Contracts", "Zalcano", "Zulrah"];
 const bossAliases={"Barrows": "Barrows Chests", "Moons of Peril": "Lunar Chests", "The Mimic": "Mimic", "Royal Titans": "The Royal Titans", "Challenge Mode Chambers of Xeric": "Chambers of Xeric: Challenge Mode", "Hard Mode Theatre of Blood": "Theatre of Blood: Hard Mode", "Corrupted Hunllef": "The Corrupted Gauntlet", "Corrupted Gauntlet": "The Corrupted Gauntlet", "Gauntlet": "The Gauntlet", "Crystalline Hunllef": "The Gauntlet", "Nightmare of Ashihama": "Nightmare", "Phosani's nightmare": "Phosani's Nightmare", "ToA: Expert Mode": "Tombs of Amascut: Expert Mode","Leviathan":"The Leviathan","Whisperer":"The Whisperer","Leviathan (Awakened)":"The Leviathan (Awakened)","Whisperer (Awakened)":"The Whisperer (Awakened)","Tombs of Amascut Entry Mode":"Tombs of Amascut: Entry Mode","Theatre of Blood Entry Mode":"Theatre of Blood: Entry Mode","Hueycoatl":"The Hueycoatl","Brutus (hard mode)":"Demonic Brutus","Demonic cow":"Demonic Brutus","Tombs of Amascut Expert Mode":"Tombs of Amascut: Expert Mode","Theatre of Blood Hard Mode":"Theatre of Blood: Hard Mode","Chambers of Xeric Challenge Mode":"Chambers of Xeric: Challenge Mode"};
@@ -123,7 +123,15 @@ function parse(d) {
   const bulk=d.collection_items_captured, bulkExpected=d.collection_capture_expected;
   if(bulk!==undefined&&(!record(bulk)||!entries(bulk).every(([id,qty])=>/^\d+$/.test(id)&&Number(id)>0&&integer(qty))||
     (bulkExpected!==-1&&!integer(bulkExpected))))throw Error("Invalid full collection log capture.");
-  return {name:d.character.trim(),mode,summary,bulk,bulkExpected,at:Date.parse(d.exported_at_utc),qp:d.quest_points,q,di,s,ca,kc,cg,cc,log,dj:parseDiaryCapture(d.diary_journal_tasks),tasks:raw};
+  return {name:d.character.trim(),mode,summary,bulk,bulkExpected,at:Date.parse(d.exported_at_utc),qp:d.quest_points,q,di,s,ca,kc,cg,cc,log,dj:parseDiaryCapture(d.diary_journal_tasks),tasks:raw,bank:parseLocalBank(d.local_bank,d.character,mode)};
+}
+function parseLocalBank(bank,name,mode) {
+  if(mode!=="STANDARD"||!record(bank)||bank.schema_version!==1||bank.profile_mode!==mode||
+     typeof bank.character!=="string"||profileKey(bank.character)!==profileKey(name)||
+     typeof bank.scanned_at_utc!=="string"||!Number.isFinite(Date.parse(bank.scanned_at_utc))||
+     !Array.isArray(bank.items)||bank.items.length>5000||
+     !bank.items.every(i=>record(i)&&typeof i.name==="string"&&i.name.length>0&&i.name.length<=160&&integer(i.id)&&i.id>0&&integer(i.quantity)&&i.quantity>0))return null;
+  return bank;
 }
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 const charKey=(name,mode)=>profileKey(name)+(mode==="STANDARD"?"":"#"+mode);
@@ -155,7 +163,7 @@ function renderRows(){
   const p=profiles.get(active);if(!p)return;
   const target=$("rows");target.replaceChildren();target.className="";
   $("section-title").textContent=section;$("filter").hidden=section!=="Quests"; $("query").hidden=["Overview","My Path","Compare","Goal Builder"].includes(section);
-  const promptBySection={"My Stats":"Search skills","Combat achievements":"Search tasks or encounters","Collection Log":"Search items or sources","Progression":"Search goals"};
+  const promptBySection={"My Stats":"Search skills","Bank":"Search bank items","Combat achievements":"Search tasks or encounters","Collection Log":"Search items or sources","Progression":"Search goals"};
   $("query").placeholder=promptBySection[section]??"Search this section";
   $("query").setAttribute("aria-label",$("query").placeholder);
   const needle=$("query").value.trim().toLowerCase(), match=n=>n.toLowerCase().includes(needle), ordered=o=>entries(o).sort(([a],[b])=>a.localeCompare(b));
@@ -174,6 +182,18 @@ function renderRows(){
       if(total>0){const bar=node("progress");bar.max=total;bar.value=count;bar.setAttribute("aria-label",label);box.append(bar);}
       target.append(box);
     }
+    return;
+  }
+  if(section==="Bank"){
+    const bank=p.bank;
+    if(!bank){
+      target.append(node("p","muted",active.startsWith("@sample")?"No bank in sample data.":"No bank scan saved for this character. Open your in-game bank and click Save dashboard in RuneLite, then reload this page."));
+      return;
+    }
+    const found=bank.items.filter(i=>match(i.name)||String(i.id)===needle);
+    target.append(node("p","muted",fmt.format(found.length)+" of "+fmt.format(bank.items.length)+" stacks • Bank scanned "+new Date(bank.scanned_at_utc).toLocaleString()));
+    for(const i of found)row(i.name,node("strong","",fmt.format(i.quantity)));
+    if(needle&&!found.length)target.append(node("p","muted","No bank items match."));
     return;
   }
   if(section==="My Stats"){renderStats(target,p,match);return;}

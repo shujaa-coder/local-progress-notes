@@ -74,6 +74,7 @@ public final class LocalProgressPlugin extends Plugin {
         panel.setLayout(new BorderLayout(0, 8));
         JButton export = new JButton("Export progress");
         JButton save = new JButton("Save dashboard");
+        save.setToolTipText("Open your in-game bank before saving to capture it locally.");
         JButton copy = new JButton("Copy dashboard address");
         copy.setToolTipText("Copy that dashboard's local path to paste into your browser.");
         JButton full = new JButton("Capture full Collection Log");
@@ -139,11 +140,18 @@ public final class LocalProgressPlugin extends Plugin {
             copy.setEnabled(false);
             feedback.setText("Finding dashboard…");
         }
+        clientThread.invokeLater(() -> findDashboard(copy, feedback, address, copyPath));
+    }
+
+    private void findDashboard(JButton copy, JLabel feedback, JTextField address, boolean copyPath) {
+        String name = currentCharacter();
+        String mode = name == null ? null : RuneScapeProfileType.getCurrent(client).name();
         Thread reader = new Thread(() -> {
             Filepath dashboard = null;
             boolean failed = false;
             try {
-                dashboard = DashboardActions.latest(getPluginDirectory());
+                Filepath folder = getPluginDirectory();
+                dashboard = name == null ? DashboardActions.latest(folder) : LocalExport.savedDashboard(folder, name, mode);
             } catch (java.io.IOException | RuntimeException e) {
                 failed = true;
             }
@@ -492,6 +500,10 @@ public final class LocalProgressPlugin extends Plugin {
             return;
         }
 
+        // Only an explicit Save dashboard with the bank open can take a new bank snapshot.
+        final JsonObject bank = showDashboard && !openCollection && diaryArea == null
+            ? BankCapture.read(client, name) : null;
+
         // One small local write at a time; do not block the client thread.
         Thread writer = new Thread(() -> {
             try {
@@ -503,6 +515,7 @@ public final class LocalProgressPlugin extends Plugin {
                     return;
                 }
                 try {
+                    if (bank != null) writerExport.writeBank(directory, name, bank);
                     Filepath dashboard = writerExport.writeDashboard(directory, name, result);
                     finish(buttons, status, "Dashboard saved.", dashboard.toString());
                     SwingUtilities.invokeLater(status.dashboardUpdated);
