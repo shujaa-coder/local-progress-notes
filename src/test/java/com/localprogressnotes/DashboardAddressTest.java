@@ -8,10 +8,21 @@ public final class DashboardAddressTest {
         String link = "https://dashboard.example/?character=moto";
         if (!DashboardAddress.copyConfigured("  " + link + "  ", clipboard::set)
             || !link.equals(clipboard.get())) throw new AssertionError("live address lost its character selector");
-        if (DashboardAddress.copyConfigured("  ", clipboard::set)
+        for (String valid : new String[]{"HTTPS://dashboard.example",
+            "https://dash-board.example:8443/path%20name?a=%2F&character=moto#bank",
+            "https://127.0.0.1:443/?tags[]=one"}) {
+            if (!valid.equals(DashboardAddress.validated(valid))) throw new AssertionError("altered valid address");
+        }
+        if (DashboardAddress.copyConfigured(null, clipboard::set)
+            || DashboardAddress.copyConfigured("  ", clipboard::set)
             || !link.equals(clipboard.get())) throw new AssertionError("blank setting must defer to offline");
         for (String bad : new String[]{"http://example.com", "file:///local.html",
-                                       "https:/missing-host", "https://example.com@other.example", "not a link"}) {
+                                       "https:/missing-host", "https://example.com@other.example",
+                                       "https://user:pass@example.com", "https://example.com\\evil.example",
+                                       "https://example.com:70000", "https://dash..example",
+                                       "https://-dash.example", "https://example.com/%ZZ",
+                                       "https://example.com/?character=mo to", "https://example.com/#x\nother",
+                                       "not a link"}) {
             try {
                 DashboardAddress.copyConfigured(bad, clipboard::set);
                 throw new AssertionError("copied invalid address");
