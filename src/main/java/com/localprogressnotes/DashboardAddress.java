@@ -1,9 +1,20 @@
 package com.localprogressnotes;
 
-import java.net.URI;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 final class DashboardAddress {
+    private static final String HOST_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+    private static final String URL_ESCAPE = "%[0-9a-f]{2}";
+    private static final Pattern HTTPS_ADDRESS = Pattern.compile(
+        "https://" + HOST_LABEL + "(?:\\." + HOST_LABEL + ")*+\\.?"
+            + "(?::([0-9]{1,5}))?"
+            + "(?:/(?:[a-z0-9._~!$&'()*+,;=:@/-]|" + URL_ESCAPE + ")*+)?"
+            + "(?:\\?(?:[a-z0-9._~!$&'()*+,;=:@/?\\[\\]-]|" + URL_ESCAPE + ")*+)?"
+            + "(?:#(?:[a-z0-9._~!$&'()*+,;=:@/?\\[\\]-]|" + URL_ESCAPE + ")*+)?",
+        Pattern.CASE_INSENSITIVE);
+
     private DashboardAddress() { }
 
     // Returns false when the existing offline copy path should handle the click.
@@ -17,10 +28,10 @@ final class DashboardAddress {
     static String validated(String setting) {
         String value = setting == null ? "" : setting.strip();
         if (value.isEmpty()) return "";
-        URI url = URI.create(value);
-        if (!"https".equalsIgnoreCase(url.getScheme()) || url.getHost() == null || url.getUserInfo() != null) {
+        Matcher address = HTTPS_ADDRESS.matcher(value);
+        if (!address.matches() || (address.group(1) != null && Integer.parseInt(address.group(1)) > 65535)) {
             throw new IllegalArgumentException("Enter an HTTPS dashboard address.");
         }
-        return url.toASCIIString();
+        return value;
     }
 }
