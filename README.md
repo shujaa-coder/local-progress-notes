@@ -1,4 +1,6 @@
-# Local Progress Notes 0.8.9
+# Local Progress Notes 0.8.10
+
+**Copy a live dashboard link:** In RuneLite settings, open Local Progress Notes and set **Live dashboard address** to your existing HTTPS dashboard link once. **Copy dashboard address** then copies that exact link, including any character selector in the URL. Leave the setting empty to keep copying the offline dashboard file. This does not change how exports are saved or grant browser folder access.
 
 **Bank tab:** In a standard world, open your in-game bank and click **Save dashboard** in the cyan P sidebar. Reopen or refresh the local dashboard and choose **Bank** to search item names and see quantities. The dashboard keeps your last manually captured bank for that character and shows the capture time. Bank data stays on disk and is not included in **Export progress** JSON. The dashboard HTML itself contains the bank snapshot after capture, so share that file only if intended.
 

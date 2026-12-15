@@ -2,6 +2,7 @@ package com.localprogressnotes;
 
 import com.google.gson.JsonObject;
 import com.google.gson.Gson;
+import com.google.inject.Provides;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.Toolkit;
@@ -37,6 +38,7 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.util.Filepath;
@@ -52,6 +54,20 @@ public final class LocalProgressPlugin extends Plugin {
     private static final Pattern KILL_COUNT = Pattern.compile("Your (.{1,80}) kill count is: ([0-9,]{1,12})\\.");
     @Inject private Client client;
     @Inject private ConfigManager config;
+    @Inject private LocalProgressConfig dashboardConfig;
+    private Runnable refreshDashboardAddress;
+
+    @Provides LocalProgressConfig provideDashboardConfig(ConfigManager manager) {
+        return manager.getConfig(LocalProgressConfig.class);
+    }
+
+    @Subscribe public void onConfigChanged(ConfigChanged event) {
+        if (LocalProgressConfig.GROUP.equals(event.getGroup()) && "liveDashboardAddress".equals(event.getKey())) {
+            SwingUtilities.invokeLater(() -> {
+                if (refreshDashboardAddress != null) refreshDashboardAddress.run();
+            });
+        }
+    }
     @Inject private ClientThread clientThread;
     @Inject private ClientToolbar toolbar;
 
@@ -76,7 +92,7 @@ public final class LocalProgressPlugin extends Plugin {
         JButton save = new JButton("Save dashboard");
         save.setToolTipText("Open your in-game bank before saving to capture it locally.");
         JButton copy = new JButton("Copy dashboard address");
-        copy.setToolTipText("Copy that dashboard's local path to paste into your browser.");
+        copy.setToolTipText("Copy your configured live dashboard link, or the offline file if no live link is configured.");
         JButton full = new JButton("Capture full Collection Log");
         full.setToolTipText("Open your own in-game Collection Log first. No upload.");
         ExportStatus status = new ExportStatus();
@@ -89,9 +105,9 @@ public final class LocalProgressPlugin extends Plugin {
         dashboardAddress.putClientProperty("JTextField.placeholderText", "Save a dashboard first");
         dashboardAddress.getAccessibleContext().setAccessibleName("Last saved dashboard address");
         copy.addActionListener(event -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, true));
-        // Populate from disk so users can copy an existing dashboard after a restart.
-        showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
-        status.dashboardUpdated = () -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
+        refreshDashboardAddress = () -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
+        refreshDashboardAddress.run();
+        status.dashboardUpdated = refreshDashboardAddress;
         diary.addActionListener(event -> {
             setButtons(buttons, false);
             status.setText("Reading diary journal...");
@@ -108,7 +124,7 @@ public final class LocalProgressPlugin extends Plugin {
         actions.add(dashboardStatus);
         actions.add(dashboardAddress);
         actions.add(copy);
-        copy.getAccessibleContext().setAccessibleDescription("Copies the latest dashboard path. Paste it into your browser address bar.");
+        copy.getAccessibleContext().setAccessibleDescription("Copies your configured live address, or the last saved offline dashboard address.");
         actions.add(save);
         actions.add(export);
         actions.add(full);
@@ -136,11 +152,40 @@ public final class LocalProgressPlugin extends Plugin {
     }
 
     private void showDashboardAddress(JButton copy, JLabel feedback, JTextField address, boolean copyPath) {
+        String setting = dashboardConfig.liveDashboardAddress();
+        if (setting != null && !setting.isBlank()) {
+            final String link;
+            try {
+                link = DashboardAddress.validated(setting);
+            } catch (IllegalArgumentException e) {
+                address.setText("");
+                address.setToolTipText(null);
+                feedback.setText("Enter an HTTPS dashboard address in settings.");
+                return;
+            }
+            address.setText(link);
+            address.setToolTipText(link);
+            address.setCaretPosition(0);
+            feedback.setText("Live dashboard address");
+            if (copyPath) {
+                try {
+                    DashboardAddress.copyConfigured(link, LocalProgressPlugin::copyAddress);
+                    feedback.setText("Live address copied.");
+                } catch (RuntimeException e) {
+                    feedback.setText("Clipboard unavailable. Try again.");
+                }
+            }
+            return;
+        }
         if (copyPath) {
             copy.setEnabled(false);
             feedback.setText("Finding dashboard…");
         }
         clientThread.invokeLater(() -> findDashboard(copy, feedback, address, copyPath));
+    }
+
+    private static void copyAddress(String address) {
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(address), null);
     }
 
     private void findDashboard(JButton copy, JLabel feedback, JTextField address, boolean copyPath) {
@@ -159,6 +204,11 @@ public final class LocalProgressPlugin extends Plugin {
             final boolean readFailed = failed;
             SwingUtilities.invokeLater(() -> {
                 try {
+                    String current = dashboardConfig.liveDashboardAddress();
+                    if (current != null && !current.isBlank()) {
+                        showDashboardAddress(copy, feedback, address, copyPath);
+                        return;
+                    }
                     String path = found == null ? "" : found.toString();
                     address.setText(path);
                     address.setToolTipText(path.isEmpty() ? null : path);
@@ -168,7 +218,7 @@ public final class LocalProgressPlugin extends Plugin {
                     } else if (found == null) {
                         feedback.setText("Save a dashboard first.");
                     } else if (copyPath) {
-                        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(path), null);
+                        copyAddress(path);
                         feedback.setText("Address copied.");
                     } else {
                         feedback.setText("Last saved dashboard");
@@ -189,7 +239,7 @@ public final class LocalProgressPlugin extends Plugin {
             + "<b>How to pull your progress</b><br>"
             + "Log into a game world first.<br><br>"
             + "<b>Save dashboard</b><br>"
-            + "Saves a fresh snapshot. Click Copy dashboard address and paste it into your browser. The address works after restarting RuneLite.<br><br>"
+            + "Saves a fresh local snapshot. Copy dashboard address uses your optional Live dashboard address setting, or the offline file when left blank.<br><br>"
             + "<b>Capture full Collection Log</b><br>"
             + "Open Quests → Character Summary → Collection Log. If you are in Search, click Back. Leave your log open, then click the button.<br><br>"
             + "<b>Capture open diary</b><br>"
@@ -200,6 +250,7 @@ public final class LocalProgressPlugin extends Plugin {
     }
 
     @Override protected void shutDown() {
+        refreshDashboardAddress = null;
         if (navigation != null) toolbar.removeNavigation(navigation);
         clientThread.invokeLater(() -> { resetPendingCollection(); resetDiarySession(); });
     }
