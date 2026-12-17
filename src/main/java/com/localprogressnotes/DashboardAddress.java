@@ -25,6 +25,18 @@ final class DashboardAddress {
         return true;
     }
 
+    // Do not copy an address different from the one chosen when the snapshot started.
+    static boolean copyAfterSave(String requested, String current, Consumer<String> clipboard) {
+        if (requested == null || requested.isEmpty()) return false;
+        final String latest;
+        try {
+            latest = validated(current);
+        } catch (IllegalArgumentException invalidEdit) {
+            return false;
+        }
+        return requested.equals(latest) && copyConfigured(latest, clipboard);
+    }
+
     static String validated(String setting) {
         String value = setting == null ? "" : setting.strip();
         if (value.isEmpty()) return "";
@@ -35,3 +47,4 @@ final class DashboardAddress {
         return value;
     }
 }
+
