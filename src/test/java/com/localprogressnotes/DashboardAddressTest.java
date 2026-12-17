@@ -4,6 +4,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class DashboardAddressTest {
     public static void main(String[] args) {
+        String target = "https://example.com/?character=moto";
+        java.util.List<String> copied = new java.util.ArrayList<>();
+        if (!DashboardAddress.copyAfterSave(target, " " + target + " ", copied::add)
+            || DashboardAddress.copyAfterSave(target, "https://example.com/?character=mkuu", copied::add)
+            || DashboardAddress.copyAfterSave(target, "file:///old.html", copied::add)
+            || DashboardAddress.copyAfterSave(target, "", copied::add)
+            || !copied.equals(java.util.List.of(target))) {
+            throw new AssertionError("Live copy must use only the same validated address after save");
+        }
+
         AtomicReference<String> clipboard = new AtomicReference<>("offline");
         String link = "https://dashboard.example/?character=moto";
         if (!DashboardAddress.copyConfigured("  " + link + "  ", clipboard::set)
@@ -33,3 +43,4 @@ public final class DashboardAddressTest {
         System.out.println("Dashboard address tests passed");
     }
 }
+
