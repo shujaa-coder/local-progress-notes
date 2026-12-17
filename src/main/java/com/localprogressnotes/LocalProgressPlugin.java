@@ -92,19 +92,19 @@ public final class LocalProgressPlugin extends Plugin {
         JButton save = new JButton("Save dashboard");
         save.setToolTipText("Open your in-game bank before saving to capture it locally.");
         JButton copy = new JButton("Copy dashboard address");
-        copy.setToolTipText("Copy your configured live dashboard link, or the offline file if no live link is configured.");
+        copy.setToolTipText("Save fresh progress and copy your configured live link, or copy the last offline dashboard address.");
         JButton full = new JButton("Capture full Collection Log");
         full.setToolTipText("Open your own in-game Collection Log first. No upload.");
         ExportStatus status = new ExportStatus();
         JButton diary = new JButton("Capture open diary");
         diary.setToolTipText("Open a region’s in-game Achievement Diary first. Saves locally.");
-        JButton[] buttons = {export, save, full, diary};
+        JButton[] buttons = {export, save, full, diary, copy};
         JLabel dashboardStatus = new JLabel("Last saved dashboard");
         JTextField dashboardAddress = new JTextField("", 1);
         dashboardAddress.setEditable(false);
         dashboardAddress.putClientProperty("JTextField.placeholderText", "Save a dashboard first");
         dashboardAddress.getAccessibleContext().setAccessibleName("Last saved dashboard address");
-        copy.addActionListener(event -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, true));
+        copy.addActionListener(event -> copyDashboard(copy, buttons, status, dashboardStatus, dashboardAddress));
         refreshDashboardAddress = () -> showDashboardAddress(copy, dashboardStatus, dashboardAddress, false);
         refreshDashboardAddress.run();
         status.dashboardUpdated = refreshDashboardAddress;
@@ -124,7 +124,7 @@ public final class LocalProgressPlugin extends Plugin {
         actions.add(dashboardStatus);
         actions.add(dashboardAddress);
         actions.add(copy);
-        copy.getAccessibleContext().setAccessibleDescription("Copies your configured live address, or the last saved offline dashboard address.");
+        copy.getAccessibleContext().setAccessibleDescription("Saves fresh progress and copies your configured live address, or copies the last saved offline dashboard address.");
         actions.add(save);
         actions.add(export);
         actions.add(full);
@@ -151,6 +151,23 @@ public final class LocalProgressPlugin extends Plugin {
         toolbar.addNavigation(navigation);
     }
 
+    private void copyDashboard(JButton copy, JButton[] buttons, ExportStatus status, JLabel feedback, JTextField address) {
+        final String liveLink;
+        try {
+            liveLink = DashboardAddress.validated(dashboardConfig.liveDashboardAddress());
+        } catch (IllegalArgumentException e) {
+            showDashboardAddress(copy, feedback, address, false);
+            return;
+        }
+        if (liveLink.isEmpty()) {
+            showDashboardAddress(copy, feedback, address, true);
+            return;
+        }
+        setButtons(buttons, false);
+        status.setText("Saving progress before copying link...");
+        clientThread.invokeLater(() -> capture(buttons, status, true, false, null, liveLink));
+    }
+
     private void showDashboardAddress(JButton copy, JLabel feedback, JTextField address, boolean copyPath) {
         String setting = dashboardConfig.liveDashboardAddress();
         if (setting != null && !setting.isBlank()) {
@@ -167,14 +184,7 @@ public final class LocalProgressPlugin extends Plugin {
             address.setToolTipText(link);
             address.setCaretPosition(0);
             feedback.setText("Live dashboard address");
-            if (copyPath) {
-                try {
-                    DashboardAddress.copyConfigured(link, LocalProgressPlugin::copyAddress);
-                    feedback.setText("Live address copied.");
-                } catch (RuntimeException e) {
-                    feedback.setText("Clipboard unavailable. Try again.");
-                }
-            }
+            if (copyPath) feedback.setText("Address changed. Click Copy again.");
             return;
         }
         if (copyPath) {
@@ -239,7 +249,7 @@ public final class LocalProgressPlugin extends Plugin {
             + "<b>How to pull your progress</b><br>"
             + "Log into a game world first.<br><br>"
             + "<b>Save dashboard</b><br>"
-            + "Saves a fresh local snapshot. Copy dashboard address uses your optional Live dashboard address setting, or the offline file when left blank.<br><br>"
+            + "Saves a fresh local snapshot. With a live address set, Copy dashboard address also saves before copying. Your browser handles any sync.<br><br>"
             + "<b>Capture full Collection Log</b><br>"
             + "Open Quests → Character Summary → Collection Log. If you are in Search, click Back. Leave your log open, then click the button.<br><br>"
             + "<b>Capture open diary</b><br>"
@@ -482,6 +492,10 @@ public final class LocalProgressPlugin extends Plugin {
     }
 
     private void capture(JButton[] buttons, ExportStatus status, boolean showDashboard, boolean openCollection, String diaryArea) {
+        capture(buttons, status, showDashboard, openCollection, diaryArea, null);
+    }
+
+    private void capture(JButton[] buttons, ExportStatus status, boolean showDashboard, boolean openCollection, String diaryArea, String liveLink) {
         String name = currentCharacter();
         if (name == null || name.isEmpty()) {
             finish(buttons, status, "Log into a game world first.", DATA_FOLDER);
@@ -552,7 +566,7 @@ public final class LocalProgressPlugin extends Plugin {
         }
 
         // Only an explicit Save dashboard with the bank open can take a new bank snapshot.
-        final JsonObject bank = showDashboard && !openCollection && diaryArea == null
+        final JsonObject bank = liveLink == null && showDashboard && !openCollection && diaryArea == null
             ? BankCapture.read(client, name) : null;
 
         // One small local write at a time; do not block the client thread.
@@ -568,8 +582,27 @@ public final class LocalProgressPlugin extends Plugin {
                 try {
                     if (bank != null) writerExport.writeBank(directory, name, bank);
                     Filepath dashboard = writerExport.writeDashboard(directory, name, result);
-                    finish(buttons, status, "Dashboard saved.", dashboard.toString());
-                    SwingUtilities.invokeLater(status.dashboardUpdated);
+                    if (liveLink == null) {
+                        finish(buttons, status, "Dashboard saved.", dashboard.toString());
+                        SwingUtilities.invokeLater(status.dashboardUpdated);
+                    } else {
+                        SwingUtilities.invokeLater(() -> {
+                            try {
+                                if (DashboardAddress.copyAfterSave(liveLink, dashboardConfig.liveDashboardAddress(), LocalProgressPlugin::copyAddress)) {
+                                    status.setText("Progress saved and live address copied.");
+                                    status.setDetail("Paste into the browser already connected to this save.");
+                                } else {
+                                    status.setText("Saved. Live address changed; click Copy again.");
+                                    status.setDetail(dashboard.toString());
+                                }
+                            } catch (RuntimeException e) {
+                                status.setText("Saved. Clipboard unavailable; click Copy again.");
+                                status.setDetail(dashboard.toString());
+                            } finally {
+                                setButtons(buttons, true);
+                            }
+                        });
+                    }
                 } catch (java.io.IOException | RuntimeException e) {
                     finish(buttons, status, "JSON saved; dashboard not saved.", file.toString());
                 }
@@ -613,3 +646,4 @@ public final class LocalProgressPlugin extends Plugin {
         });
     }
 }
+
