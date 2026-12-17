@@ -11,9 +11,10 @@ public interface LocalProgressConfig extends Config {
     @ConfigItem(
         keyName = "liveDashboardAddress",
         name = "Live dashboard address",
-        description = "Optional HTTPS address copied by Copy dashboard address. Leave blank to copy the offline file. This setting does not upload anything."
+        description = "Optional HTTPS address. Copy dashboard address saves fresh progress locally before copying this link. Leave blank to copy the last offline file. Nothing is uploaded by the plugin."
     )
     default String liveDashboardAddress() {
         return "";
     }
 }
+
