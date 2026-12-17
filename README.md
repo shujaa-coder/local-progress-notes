@@ -2,7 +2,14 @@
 
 **Copy a live dashboard link:** In RuneLite settings, open Local Progress Notes and set **Live dashboard address** to your existing HTTPS dashboard link once. **Copy dashboard address** then copies that exact link, including any character selector in the URL. Leave the setting empty to keep copying the offline dashboard file. This does not change how exports are saved or grant browser folder access.
 
-**Bank tab:** In a standard world, open your in-game bank and click **Save dashboard** in the cyan P sidebar. Reopen or refresh the local dashboard and choose **Bank** to search item names and see quantities. The dashboard keeps your last manually captured bank for that character and shows the capture time. Bank data stays on disk and is not included in **Export progress** JSON. The dashboard HTML itself contains the bank snapshot after capture, so share that file only if intended.
+**Bank tab:** In a standard world, open your in-game bank and click **Save dashboard** in the cyan P sidebar. Reopen or refresh the local dashboard and choose **Bank** to search item names and see quantities. The dashboard keeps your last manually captured bank for that character and shows the capture time. Bank data stays on disk and is not included in With a **Live dashboard address** configured, **Copy dashboard address** saves a
+fresh progress JSON and HTML dashboard first, then copies the HTTPS address.
+The plugin does not upload either file. If your dashboard supports sync, connect
+the saved HTML in your browser once and keep that browser's file permission.
+Without a configured live address, the button still copies the last offline
+dashboard path.
+
+**Export progress** JSON. The dashboard HTML itself contains the bank snapshot after capture, so share that file only if intended.
 
 v0.8.5 adds an always-visible local dashboard address and one-click copying.
 
@@ -194,3 +201,4 @@ Original source: BSD 2-Clause (see LICENSE). Third-party BSD notices are
 retained separately. OSRS Wiki source material and attribution are subject
 to the [Wiki’s terms](https://oldschool.runescape.wiki/w/RuneScape:Copyrights);
 the original source license does not relicense third-party material.
+
